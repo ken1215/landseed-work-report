@@ -22,20 +22,20 @@ EXTRA = """
 .zone{display:flex;flex-direction:column;gap:24px;padding-top:40px}
 .pj{background:var(--white);border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
 .pj-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.pj-h{font-size:24px;line-height:1.35;font-weight:900;color:var(--ink-strong)}
+.pj-h{font-size:24px;line-height:1.35;font-weight:600;color:var(--ink-strong)}
 .pj-d{font-size:16px;color:var(--ink2);text-wrap:pretty}
 .pj-bar{height:12px;border-radius:999px;background:var(--pill-line);overflow:hidden}
 .pj-bar i{display:block;height:100%;background:var(--navy);border-radius:999px}
 .pj-ends{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);flex-wrap:wrap}
-.pj-ends b{color:var(--ink-strong);font-weight:700}
-.pj-left{font-size:18px;color:var(--ink2)}.pj-left em{font-style:normal;font-size:30px;font-weight:900;color:var(--navy);margin:0 4px}
-.pj-go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 24px;border-radius:999px;background:var(--navy);color:var(--white);text-decoration:none;font-weight:700;font-size:16px}
+.pj-ends b{color:var(--ink-strong);font-weight:500}
+.pj-left{font-size:18px;color:var(--ink2)}.pj-left em{font-style:normal;font-size:30px;font-weight:600;color:var(--navy);margin:0 4px}
+.pj-go{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 24px;border-radius:999px;background:var(--navy);color:var(--white);text-decoration:none;font-weight:500;font-size:16px}
 .pj-go svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.back{display:none;align-self:flex-start;align-items:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:999px;background:var(--navy);color:var(--white);text-decoration:none;font-weight:700;font-size:16px}
+.back{display:none;align-self:flex-start;align-items:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:999px;background:var(--navy);color:var(--white);text-decoration:none;font-weight:500;font-size:16px}
 .back.show{display:inline-flex}
 .back-fix{position:fixed;left:16px;bottom:20px;z-index:6;box-shadow:var(--card-shadow)}
 .toc{display:flex;flex-wrap:wrap;gap:8px}
-.toc a{min-height:44px;padding:9px 18px;border-radius:999px;background:var(--white);border:1px solid var(--pill-line);color:var(--ink2);text-decoration:none;font-weight:500;font-size:15px}
+.toc a{min-height:44px;padding:9px 18px;border-radius:999px;background:var(--white);border:1px solid var(--pill-line);color:var(--ink2);text-decoration:none;font-weight:400;font-size:15px}
 .pj-note{font-size:14px;color:var(--mute)}
 @media (max-width:820px){.pj{padding:20px}.pj-h{font-size:21px}}
 """
@@ -72,7 +72,7 @@ def main():
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>{html.escape(c["title"])}｜德新物業</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300..700&display=swap">
 <style>{TOKENS}{CSS}{EXTRA}</style></head>
 <body class="s-wi" id="top">
 <header class="brand"><div class="in"><img src="../img/logo-cis.png" alt="LANDSEED 聯新國際醫療集團"><div class="dx" aria-label="報告單位 德新物業">{DEXIN_MARK}<b>德新物業</b></div></div></header>

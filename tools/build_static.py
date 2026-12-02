@@ -368,6 +368,11 @@ def build(c):
         zurl = f"{zk.read_text().strip()}.html?from={KEY}"
         nav += f'<a class="zone-link" href="{zurl}">系統建置專區 →</a>'
         cta = entry_card(zurl, "系統建置專區", "歷次系統說明影片", "video", False)
+    pk = ROOT / "tools/projects_key.txt"  # 工程進度專區（build_projects.py 產生）：進行中工程的每日施工日報網站入口
+    if pk.exists():
+        purl = f"{pk.read_text().strip()}.html?from={KEY}"
+        nav += f'<a class="zone-link" href="{purl}">工程進度專區 →</a>'
+        cta = entry_card(purl, "工程進度專區", "進行中工程・每日施工日報", "report", False) + cta
     lk = ROOT / "tools/links.json"        # 常設外部連結（如板新施工日報網站）：章節列尾端＋手機整寬入口，另開分頁
     if lk.exists():
         for x in json.loads(lk.read_text(encoding="utf-8")):

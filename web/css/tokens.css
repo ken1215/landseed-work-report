@@ -28,6 +28,7 @@
   --navy-tint:#E8F1F9; --navy-ink:#12314F; --green-deep:#00703A; --green-tint:#E6F4EC;
   --amber:#9A4B00; --amber-tint:#FFF1DD; --amber-dot:#C96A00; --amber-ink:#5C3300;
   --card-shadow:0 6px 24px rgba(18,32,43,.08);
+  --faint:#8A97A1;
   --sp-tint:#FBEFF2; --sp-accent:#A03058; --sp-petal:#FFFFFF; --sp-core:#D9486E;   /* 春・桐花 */
   --su-tint:#E6EEF7; --su-accent:#1F4E8C; --su-petal:#5E8FCB; --su-core:#FFFFFF;   /* 夏・藍衫 */
   --au-tint:#FFF1DD; --au-accent:#9A4B00; --au-petal:#F0A04B; --au-core:#FFF7EA;   /* 秋・柿染 */

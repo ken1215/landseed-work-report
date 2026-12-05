@@ -6,6 +6,10 @@
 - 2026-11-25 改版（使用者於 Design 畫布定案；舊版＝git tag design-v3-20261121，回滾還原本檔與 tokens.css）：
   聯新 LOGO 大、德新略小；頁首依節氣換客家四季主題（春桐花／夏藍衫／秋柿染／冬擂茶）＋飄動花朵；
   「30 秒看完本週」摘要；決議節提前到重點之後；重點同專案併組；行程改一週橫向對照。
+- 2026-12-05 改版「公報式」（使用者嫌舊版視覺疲勞，於 Design 畫布選定方案 A；舊版＝git tag design-v4-20261202）：
+  白底、細線分隔、不用卡片；標題與數字宋體；重點改「左專案、右內容」列；決議改三欄對照表；行程只留會議與當日出工；
+  頁首飄花與四季底色拿掉、只留節氣文字；LOGO 改向量檔（聯新 logo-cis.svg 取自 VIS 原檔、德新 logo-dexin.svg 標準橫式組合）；
+  連結一律淺藍底＋深藍框＋實心「點此開啟」鈕。報告頁用 CSS_A；CSS／PETALS／FLOWER／DEXIN_MARK 留給兩個專區頁，待專區改版後再刪。
 - 2026-11-26：tools/links.json（[{"label","sub","url"}]）＝常設外部連結，章節列尾端＋手機整寬入口，每期自動帶出（首筆：板新施工日報）；
   content.json 選填鍵 "links": {"節標題#序號": [["按鈕文字", "網址"], …]} → 該張重點卡下方的連結鈕（docx 不讀）。
 - content.json 新增兩個選填鍵（docx 不讀）：
@@ -24,6 +28,7 @@ VIDEOS = {}                         # 節標題／節標題#序號 → 影片 HT
 LINKS = {}                          # 節標題#序號 → 重點卡下方的外部連結鈕（content.json "links"；docx 不讀）
 DEXIN = "--no-dexin" not in sys.argv
 KEY = ""                            # 本頁亂碼檔名；帶給系統建置專區當「回到工作報告」的去處
+BRAND_DX = '<img class="dx-logo" src="../img/logo-dexin.svg" alt="德新物業 LANDSEED PROPERTY">'
 DEXIN_MARK = ('<svg class="dx-mark" viewBox="34 32 68 74" aria-hidden="true">'
               '<path d="M52 104 C40 96 34 82 36 68 C38 54 48 44 62 42 C60 56 56 66 50 76 C46 84 46 96 52 104 Z" fill="var(--blue)"/>'
               '<path d="M56 96 C58 74 70 50 98 34 C86 58 78 78 66 92 C63 96 59 98 56 96 Z" fill="var(--sprout)"/></svg>')
@@ -125,55 +130,42 @@ def r_bars(rows):
 
 
 def r_seq(rows, h1=""):
-    """重點卡：連續同專案 2 列以上併成一組大卡，其餘各自一張小卡（順序不變＝重要性）。"""
+    """重點列：連續同專案併成一列——左欄專案名、右欄各項（順序不變＝重要性）。"""
     groups = []
     for no, proj, item, res in rows[1:]:
-        proj = proj.replace("\n", " ")
         media = PHOTOS.pop(f"{h1}#{no}", "") + VIDEOS.pop(f"{h1}#{no}", "") + LINKS.pop(f"{h1}#{no}", "")   # 鍵「節標題#序號」
         if media: res = res.replace("（影片見網頁版）", "").replace("，現況照片如下", "")
         flag = '<span class="flag flag-wait">待裁示</span>' if pending(res) else ""
+        t, d = split_title(item)
+        date = f'<span class="it-d">{md(d)}</span>' if d else ""
+        cell = f'<div class="it"><h3 class="it-h">{md(t)}{date}{flag}</h3><p class="it-p">{md(res)}</p>'
         if groups and groups[-1][0] == proj:
-            groups[-1][1].append((item, res, media, flag))
+            groups[-1][1].append((cell, media))
         else:
-            groups.append((proj, [(item, res, media, flag)]))
-    out, singles = [], []
-
-    def flush():
-        if singles:
-            out.append('<div class="cards">' + "".join(singles) + "</div>")
-            singles.clear()
+            groups.append((proj, [(cell, media)]))
+    out = []
     for proj, items in groups:
-        tone = proj_tone(proj)
-        if len(items) == 1:
-            item, res, media, flag = items[0]
-            singles.append(f'<article class="card"><div class="card-meta"><span class="chip t-{tone}">{md(proj)}</span>{flag}</div>'
-                           f'<h3 class="card-h">{md(item)}</h3><p class="card-p">{md(res)}</p>{media}</article>')
-            continue
-        flush()
-        cells, medias = [], []
-        for item, res, media, flag in items:
-            t, d = split_title(item)
-            cells.append(f'<div class="gi"><span class="gi-d">{md(d)}</span><h3 class="gi-h">{md(t)}{flag}</h3>'
-                         f'<p class="card-p">{md(res)}</p></div>')
-            medias.append(media)
-        out.append(f'<article class="grp"><div class="card-meta"><span class="chip solid">{md(proj)}</span>'
-                   f'<span class="grp-n">本週 {len(items)} 項</span></div>'
-                   f'<div class="gis">{"".join(cells)}</div>{"".join(medias)}</article>')
-    flush()
-    return "".join(out)
+        if len(items) == 1:                      # 單項：照片／連結接在說明下方
+            right = items[0][0] + items[0][1] + "</div>"
+            n = ""
+        else:                                    # 多項：各項並排，照片／影片／連結整寬放在下方
+            right = ('<div class="its">' + "".join(c + "</div>" for c, _ in items) + "</div>"
+                     + "".join(m for _, m in items))
+            n = f'<span class="pj-n">本週 {len(items)} 項</span>'
+        out.append(f'<div class="row"><div class="pj-l"><p>{md(proj)}</p>{n}</div><div class="pj-r">{right}</div></div>')
+    return '<div class="rows">' + "".join(out) + "</div>"
 
 
 def r_decision(rows):
-    out = []
+    out = ['<div class="row lg-h">' + "".join(f"<span>{md(c)}</span>" for c in rows[0]) + "</div>"]
     for name, res, nxt in rows[1:]:
         t, d = split_title(name)
-        date = f'<span class="date">{md(d)}</span>' if d else ""
-        # 後續列底色：有延宕字眼或 !!紅字!! 才用琥珀，其餘淡藍
-        warn = " warn" if re.search(r"!!|暫停|延後|延遲|逾期|落後", nxt) else ""
-        out.append(f'<article class="dec"><div class="dec-b"><div class="dec-h"><span class="flag flag-ok">已決議</span>{date}</div>'
-                   f'<h3 class="gi-h">{md(t)}</h3><p class="card-p">{md(res)}</p></div>'
-                   f'<div class="dec-next{warn}"><span class="next-k">後續</span><p>{md(nxt)}</p></div></article>')
-    return '<div class="decs">' + "".join(out) + "</div>"
+        date = f'<span class="it-d">{md(d)}</span>' if d else ""
+        # 後續欄：有延宕字眼、!!紅字!! 或尚待下週確認者用琥珀，其餘深藍
+        warn = " warn" if re.search(r"!!|暫停|延後|延遲|逾期|落後|下週|待確認", nxt) else ""
+        out.append(f'<div class="row"><h3 class="lg-t">{md(t)}{date}</h3><p class="lg-r">{md(res)}</p>'
+                   f'<p class="lg-n{warn}"><span class="lg-k">{md(rows[0][2])}</span>{md(nxt)}</p></div>')
+    return '<div class="rows lg">' + "".join(out) + "</div>"
 
 
 def r_agenda(rows, wait):
@@ -181,9 +173,9 @@ def r_agenda(rows, wait):
     for k, v in rows[1:]:
         m = re.match(r"(\d+)\s*　?\s*(.*)", k)
         no, title = (m.group(1), m.group(2)) if m else ("", k)
-        out.append(f'<li class="ag{" wait" if wait else ""}"><span class="ag-no">{md(no)}</span>'
+        out.append(f'<li class="row ag{" wait" if wait else ""}"><span class="ag-no">{md(no)}</span>'
                    f'<div><h3 class="ag-t">{md(title)}</h3><p class="ag-v">{md(v)}</p></div></li>')
-    return '<ol class="agenda">' + "".join(out) + "</ol>"
+    return '<ol class="rows agenda">' + "".join(out) + "</ol>"
 
 
 KEY_ITEM = re.compile(r"會|查驗|驗收|討論|選樣|簡報|拜訪|訪視")   # 一週對照裡加粗的列：會議與查驗
@@ -195,12 +187,17 @@ def r_daycol(day, rows):
     its = []
     for t, item, body in rows[1:]:
         item = item.replace("\n", "")
-        routine = "例行業務" in item
-        cls = " routine" if routine else (" key" if KEY_ITEM.search(item) else "")
+        if "例行業務" in item:
+            continue
+        if t == "進度追蹤":
+            lab = re.search(r"(?:本日出工[^；。]*?，)?累計\s*\d+\s*人日", body)
+            its.append(f'<li class="wi prog">{md(item)}：{md(lab.group(0) if lab else body)}</li>')
+            continue
+        cls = " key" if KEY_ITEM.search(item) else ""
         its.append(f'<li class="wi{cls}"><span class="wi-t">{md(t)}</span><span class="wi-i">{md(item)}</span>'
-                   + ("" if routine or not body else f'<span class="wi-b">{md(body)}</span>') + "</li>")
+                   + (f'<span class="wi-b">{md(body)}</span>' if body else "") + "</li>")
     return (f'<div class="wd{" we" if w in "六日" and w else ""}"><h3 class="wd-h"><b>{md(d)}</b>'
-            + (f'<span>（{md(w)}）</span>' if w else "") + f'</h3><ul>{"".join(its)}</ul></div>')
+            + (f'<span>{md(w)}</span>' if w else "") + f'</h3><ul>{"".join(its)}</ul></div>')
 
 
 def r_table(grid, rows):
@@ -255,6 +252,8 @@ def render_sec(i, s):
             if s["h1"] in VIDEOS: parts.append(VIDEOS.pop(s["h1"]))   # 影片接在照片之後
     flush()
     title = re.sub(r"^[一二三四五六七八九十]+、", "", s["h1"])
+    if not s["note"] and any("table" in b and b["table"]["grid"] == "day" for b in s["blocks"]):
+        s = dict(s, note="粗體為會議與現勘；每日施工內容見工程進度專區")
     badge = '<span class="flag flag-wait">待裁示</span>' if wait else ""
     note = f'<span class="sec-note">{md(s["note"])}</span>' if s["note"] else ""
     head = f'<div class="sh"><span class="sh-no">{i:02d}</span><h2>{md(title)}</h2>{badge}{note}</div>'
@@ -342,12 +341,9 @@ def build(c):
     n_warn = sum(1 for tag, _ in summary if tag == "留意")
 
     term = solar_term(c["period"])
-    skey, sname = SEASON.get(term[-1:] if term else "", ("wi", "冬・擂茶"))
     ds = re.findall(r"(\d{1,2})月(\d{1,2})日", c["period"])
-    h1 = (f'{ds[0][0]}/{ds[0][1]} <span>–</span> {ds[-1][0]}/{ds[-1][1]}' if len(ds) >= 2
+    h1 = (f'{ds[0][0]}/{ds[0][1]} <span>—</span> {ds[-1][0]}/{ds[-1][1]}' if len(ds) >= 2
           else html.escape(c["period"]))
-    petals = "".join(f'<svg viewBox="0 0 24 24" style="top:{t}px;left:{l}%;width:{z}px;height:{z}px;animation-duration:{s}s">{FLOWER}</svg>'
-                     for t, l, z, s in PETALS)
     tiles = ((tile("已決議", n_dec, "項", "ok") if n_dec else "")
              + (tile("待核定", len(asks), "項", "warn") if asks else "")
              + "".join(tile(x["label"], x["v"], x.get("u", ""), "navy") for x in c.get("hero_stats", []))
@@ -357,7 +353,7 @@ def build(c):
                  for tag, text in summary)
     sm += "".join(f'<li><span class="tag warn">待核定</span><p><a href="#s{n}">{md(t)}</a>{"：" + md(why) if why else ""}</p></li>'
                   for n, t, why in asks)
-    sm_html = (f'<section class="sum" aria-label="三十秒摘要"><h2>30 秒看完本週</h2><ul>{sm}</ul></section>' if sm else "")
+    sm_html = (f'<section class="sum" aria-label="三十秒摘要"><ul>{sm}</ul></section>' if sm else "")
     nav = "".join(f'<a href="#s{i+1}" title="{html.escape(t)}">{i+1:02d} {html.escape(short_title(t))}</a>'
                   for i, (_, t) in enumerate(rendered))
     past = past_weeks(c["period"])
@@ -379,22 +375,21 @@ def build(c):
             u, lab, sub = html.escape(x["url"]), html.escape(x["label"]), html.escape(x.get("sub", ""))
             nav += f'<a class="zone-link" href="{u}" target="_blank" rel="noopener">{lab} ↗</a>'
             cta += entry_card(x["url"], x["label"], x.get("sub", ""), x.get("icon", "report"), True)
-    dx = (f'<div class="dx" aria-label="報告單位 德新物業">{DEXIN_MARK}<b>德新物業</b></div>' if DEXIN else "")
+    dx = BRAND_DX if DEXIN else ""
     return f"""<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">{'<meta name="preview" content="1">' if "--preview" in sys.argv else ''}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>{html.escape(c["title"])}｜{html.escape(c["period"])}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300..700&display=swap">
-<style>{TOKENS}{CSS}</style></head>
-<body class="s-{skey}" id="top">
-<header class="brand"><div class="in"><img src="../img/logo-cis.png" alt="LANDSEED 聯新國際醫療集團">{dx}</div></header>
-<section class="hero"><div class="petals" aria-hidden="true">{petals}</div>
-<div class="in hero-in"><div class="hero-t">
-<div class="tags"><span class="kind">{html.escape(c["title"])}</span>{f'<span class="term">{html.escape(term)}｜{sname}</span>' if term else ''}</div>
-<h1>{h1}</h1>
-<p>{html.escape(c["period"])}</p>
-<p>提報對象　<b class="to">{html.escape(c["to"])}</b>　｜　報告人　{html.escape(c["from"])}</p></div>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300..700&family=Noto+Serif+TC:wght@400..700&display=swap">
+<style>{TOKENS}{CSS_A}</style></head>
+<body id="top">
+<header class="brand"><div class="in"><img src="../img/logo-cis.svg" alt="LANDSEED 聯新國際醫療集團">{dx}</div></header>
+<section class="hero"><div class="in">
+<div class="hero-top"><div class="hero-t">
+<span class="k">{html.escape(c["title"])}{f'　·　{html.escape(term)}' if term else ''}</span>
+<h1>{h1}</h1></div>
+<p class="hero-m">{html.escape(c["period"])}<br>提報對象　<b class="to">{html.escape(c["to"])}</b>　｜　報告人　{html.escape(c["from"])}</p></div>
 <div class="tiles">{tiles}</div></div></section>
 <main class="in">
 {sm_html}
@@ -406,6 +401,161 @@ def build(c):
 <footer class="copy"><div class="in">{'報告單位：德新物業 LANDSEED PROPERTY　｜　' if DEXIN else ''}Copyright © Landseed International Medical Group　本頁僅供提報對象閱覽</div></footer>
 <a class="totop" href="#top" aria-label="回到頂端">↑</a>
 <script>{JS}</script></body></html>"""
+
+
+CSS_A = """
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--white);color:var(--ink-strong);font-family:"Noto Sans TC",var(--font-sans);font-size:16px;line-height:1.7;font-weight:350;letter-spacing:.02em;overflow-wrap:anywhere}
+b,strong{font-weight:500}
+h1,h2,h3,p,ul,ol,figure{margin:0}ul,ol{padding:0;list-style:none}
+a{color:var(--navy)}
+.hero h1,.sh h2,.it-h,.tile-v b,.wd-h b,.pw b,.ag-no,.stat-v{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+.in{max-width:1168px;margin:0 auto;padding-left:24px;padding-right:24px}
+.k,.tile-l,.tag,.lg-h span,.tbl th,.wi-t{font-size:13px;font-weight:500;letter-spacing:.12em;color:var(--mute)}
+.brand .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:18px}
+.brand{border-bottom:1px solid var(--line)}
+.brand img{height:46px;width:auto;display:block}.brand img.dx-logo{height:44px}
+.hero .in{display:flex;flex-direction:column;gap:28px;padding-top:36px}
+.hero-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px}
+.hero-t{display:flex;flex-direction:column;gap:6px}
+.hero h1{font-size:76px;line-height:1.1;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+.hero h1 span{font-weight:400;color:var(--faint)}
+.hero-m{font-size:15px;color:var(--sub);text-align:right}
+.hero-m .to{font-weight:600;font-size:17px;color:var(--ink-strong)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));border-top:3px solid var(--navy);border-bottom:1px solid var(--line)}
+.tile{padding:16px 20px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.tile:first-child{padding-left:0;border-left:0}
+.tile-v{font-size:44px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile-v b{font-weight:600}.tile-v i{font-style:normal;font-size:15px;font-weight:400;white-space:nowrap}
+.ok{color:var(--green-deep)}.warn{color:var(--amber)}.navy,.info{color:var(--navy)}
+main.in{display:flex;flex-direction:column;gap:56px;padding-top:40px;padding-bottom:72px}
+.sum ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:24px 40px}
+.sum li{display:flex;flex-direction:column;gap:6px}
+.sum p{font-size:19px;line-height:1.55;text-wrap:pretty}
+.tag.ok{color:var(--green-deep)}.tag.warn{color:var(--amber)}.tag.info{color:var(--navy)}
+.ctas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;margin-top:-16px}
+.zone-cta{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 14px 12px 18px;border-radius:6px;background:var(--navy-tint);border:1px solid var(--navy);color:var(--ink-strong);text-decoration:none;transition:background .18s}
+.zone-cta svg,.card-link svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zc-ic,.cl-ic{flex:none;display:grid;place-items:center;color:var(--navy)}
+.zc-ic svg{width:30px;height:30px}.cl-ic svg{width:22px;height:22px}
+.zc-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.zc-t b{font-size:19px;font-weight:600;line-height:1.3;color:var(--navy-ink)}
+.zc-t i{font-style:normal;font-size:14px;color:var(--sub)}
+.zc-go,.cl-go{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px 8px 18px;border-radius:4px;background:var(--navy);color:var(--white);font-size:15px;font-weight:500;white-space:nowrap;transition:background .18s}
+.zc-go svg,.cl-go svg{width:18px;height:18px;stroke-width:2.4;transition:transform .18s}
+.zone-cta:hover,.card-link:hover{background:var(--headfill)}
+.zone-cta:hover .zc-go,.card-link:hover .cl-go{background:var(--navy-ink)}
+.zone-cta:hover .zc-go svg,.card-link:hover .cl-go svg{transform:translate(2px,-1px)}
+.zone-cta:focus-visible,.card-link:focus-visible,.nav a:focus-visible,.pw:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card-link{display:flex;align-items:center;gap:10px;max-width:520px;margin-top:6px;padding:6px 6px 6px 14px;border-radius:6px;border:1px solid var(--navy);background:var(--navy-tint);color:var(--navy-ink);text-decoration:none;transition:background .18s}
+.cl-t{flex:1;min-width:0;font-size:16px;font-weight:600}
+.nav{position:sticky;top:0;z-index:5;display:flex;gap:0 28px;overflow-x:auto;margin-top:-16px;background:var(--white);border-top:1px solid var(--ink-strong);border-bottom:1px solid var(--line);scrollbar-width:none}
+.nav a{flex:none;min-height:48px;display:flex;align-items:center;border-bottom:3px solid transparent;color:var(--sub);text-decoration:none;font-size:15px;white-space:nowrap}
+.nav a.on{color:var(--navy);font-weight:500;border-bottom-color:var(--navy)}
+.nav a.zone-link{display:none}
+.totop{position:fixed;right:16px;bottom:20px;z-index:6;width:44px;height:44px;border-radius:4px;background:var(--navy);color:var(--white);font-size:20px;line-height:44px;text-align:center;text-decoration:none;opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.show{opacity:.9;pointer-events:auto}
+.sec,.past{scroll-margin-top:64px;display:flex;flex-direction:column;gap:8px}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:14px 0 12px;border-top:2px solid var(--ink-strong)}
+.sh-no{font-size:13px;font-weight:500;letter-spacing:.12em;color:var(--navy)}
+.sh h2{font-size:30px;font-weight:600;line-height:1.3;text-wrap:balance}
+.sec-note{font-size:14px;color:var(--mute)}
+.mk-navy{color:var(--navy)}.mk-red{color:var(--red)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;flex-wrap:wrap;gap:8px 32px;padding:20px 0;border-top:1px solid var(--line)}
+.rows>.row:first-child{border-top:0;padding-top:8px}
+.pj-l{flex:1 1 240px;max-width:264px;display:flex;flex-direction:column;gap:2px}
+.pj-l p{font-size:15px;font-weight:500;line-height:1.5;color:var(--navy)}
+.pj-n{font-size:13px;color:var(--mute)}
+.pj-r{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.its{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px 32px}
+.it{display:flex;flex-direction:column;gap:6px}
+.it-h{font-size:22px;font-weight:600;line-height:1.4}
+.it-d{margin-left:8px;font-family:"Noto Sans TC",var(--font-sans);font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
+.it-p{max-width:46em;font-size:15px;color:var(--sub);text-wrap:pretty}
+.flag{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid currentColor;border-radius:3px;font-family:"Noto Sans TC",var(--font-sans);font-size:13px;font-weight:500;vertical-align:middle}
+.flag-ok{color:var(--green-deep)}.flag-wait{color:var(--amber)}
+.lg{border-bottom:1px solid var(--line)}
+.lg .lg-h{padding:0 0 8px}
+.lg-t,.lg-h span:nth-child(1){flex:1 1 240px}
+.lg-r,.lg-h span:nth-child(2){flex:2 1 320px}
+.lg-n,.lg-h span:nth-child(3){flex:1.5 1 260px}
+.lg-t{font-size:17px;font-weight:500;line-height:1.5}
+.lg-t .it-d{font-size:13px}
+.lg-r{font-size:15px;color:var(--sub)}
+.lg-n{font-size:15px;color:var(--navy-ink)}.lg-n.warn{color:var(--amber)}
+.lg-k{display:none}
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:20px 0;padding-top:8px}
+.wd{padding:0 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.wd:first-child{padding-left:0;border-left:0}
+.wd-h{font-weight:400}
+.wd-h b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.wd-h span{margin-left:6px;font-size:13px;color:var(--mute)}
+.wd.we .wd-h b{color:var(--faint)}
+.wd ul{display:flex;flex-direction:column;gap:10px}
+.wi{display:flex;flex-direction:column;gap:2px}
+.wi-t{font-size:12px;letter-spacing:.06em}
+.wi-i{font-size:15px;line-height:1.45}
+.wi.key .wi-i{font-weight:500}
+.wi-b,.wi.prog{font-size:13px;line-height:1.5;color:var(--mute)}
+.tbl{overflow-x:auto}
+.tbl table{width:100%;min-width:720px;border-collapse:collapse}
+.tbl th,.tbl td{padding:16px 24px 16px 0;text-align:left;vertical-align:top;font-size:15px;color:var(--sub);border-top:1px solid var(--line)}
+.tbl th{padding:8px 24px 8px 0;border-top:0}
+.tbl td:first-child{font-weight:500;color:var(--ink-strong)}
+.tbl tr:last-child td{border-bottom:1px solid var(--line)}
+.callout{max-width:44em;padding:8px 0 12px;font-size:19px;line-height:1.6;text-wrap:pretty}
+.ag{flex-wrap:nowrap;gap:8px 20px;padding:16px 0}
+.ag-no{flex:none;width:1.4em;font-size:26px;line-height:1.25;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}
+.ag.wait .ag-no{color:var(--amber)}
+.ag>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px 32px}
+.ag-t{flex:1 1 200px;font-size:17px;font-weight:500;line-height:1.5}
+.ag-v{flex:3 1 380px;font-size:15px;color:var(--sub);text-wrap:pretty}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;max-width:820px}
+.pics figure,.vid{display:flex;flex-direction:column;gap:6px}
+.pics img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--grey-tint)}
+.pics figcaption,.vid figcaption{font-size:13px;color:var(--mute)}
+.vid{max-width:820px}
+.vid video{width:100%;aspect-ratio:16/9;background:var(--ink-strong);display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:0 32px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:14px 0}.stat-label,.stat-note{font-size:13px;color:var(--mute)}
+.stat-v{font-size:34px;line-height:1.2;font-weight:600;color:var(--navy)}.stat.a-green .stat-v{color:var(--green-deep)}
+.stat-u{margin-left:4px;font-size:14px;font-weight:400}
+.cap{color:var(--mute);font-size:14px;font-weight:500}
+.bar{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+.bar-l{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-t{height:10px;background:var(--line2);overflow:hidden}.bar-f{display:block;height:100%}
+.c-navy{background:var(--navy)}.c-blue{background:var(--blue)}.c-green{background:var(--green)}.c-red{background:var(--red)}.c-grey{background:var(--pill-line)}
+.bar-v{color:var(--navy);font-weight:500;font-size:14px;white-space:nowrap}
+.bul{list-style:disc;padding-left:1.4em;color:var(--sub)}
+.foot{color:var(--mute);font-size:13px}
+.pws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:0 32px}
+.pw{display:flex;flex-direction:column;gap:2px;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink-strong)}
+.pw-m{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.pw-m em{font-style:normal;font-weight:500;color:var(--navy)}
+.pw b{font-size:24px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw-d{font-size:13px;color:var(--mute)}
+.pw-go{font-size:14px;font-weight:500;color:var(--navy)}
+.pw:hover b{color:var(--navy)}
+.copy{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.copy .in{padding-top:22px;padding-bottom:22px}
+@media (max-width:600px){
+.in{padding-left:16px;padding-right:16px}
+.brand .in{padding-top:12px;padding-bottom:12px;flex-wrap:nowrap}
+.brand img{height:34px}.brand img.dx-logo{height:34px}
+.hero .in{padding-top:24px;gap:20px}.hero h1{font-size:46px}.hero-m{text-align:left;font-size:14px}
+.tiles{grid-template-columns:1fr 1fr}.tile,.tile:first-child{padding:12px 12px 12px 0;border-left:0}.tile-v{font-size:34px}
+main.in{gap:40px;padding-top:28px;padding-bottom:48px}
+.sum p{font-size:17px}
+.sh h2{font-size:24px}.it-h{font-size:20px}
+.pj-l{max-width:none}
+.lg .lg-h{display:none}.lg-k{display:inline;margin-right:.6em;font-weight:500}
+.week{grid-template-columns:1fr;gap:0;padding-top:0}.wd,.wd:first-child{padding:14px 0;border-left:0;border-top:1px solid var(--line)}.week>.wd:first-child{border-top:0}
+.zone-cta{gap:10px;padding:10px 10px 10px 14px}.zc-t b{font-size:17px}.zc-t i{font-size:13px}.zc-go,.cl-go{padding:8px 10px 8px 14px;font-size:14px}.cl-t{font-size:15px}
+.tbl table{min-width:560px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.ctas,.card-link,.nav,.totop{display:none}.row{break-inside:avoid}}
+"""
 
 
 JS = """
